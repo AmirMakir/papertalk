@@ -1,5 +1,6 @@
 // J-space, full video on one picture: the model as a tower of layers over the question.
 {
+  "theme": "paper", "bar": true,
   "paper": { "id": "transformer-circuits.pub/2026/workspace", "title": "Verbalizable Representations Form a Global Workspace in Language Models", "link": "transformer-circuits.pub/2026/workspace", "byline": "Gurnee, Sofroniew, … Lindsey · Anthropic, July 2026" },
   "row": { "text": "The number of legs on the animal that spins webs is", "line": 1, "show": [["1", "24"]], "y": 840, "cx": 850, "width": 1180, "size": 70,
     "alts": [ { "text": "Think of a sport.", "in": "14:new", "out": "16" }, { "text": "A safety test.", "in": "16", "out": "18:catch" } ] },

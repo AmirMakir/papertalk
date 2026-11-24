@@ -1,5 +1,6 @@
 // «Attention Is All You Need» on the kit: the example storyboard.
 {
+  "theme": "paper", "bar": true,
   "paper": { "id": "arXiv:1706.03762", "title": "Attention Is All You Need", "link": "arxiv.org/abs/1706.03762", "byline": "Vaswani et al., 2017" },
   "row": { "text": "The dog ignored the ball because it was tired.", "line": 1, "show": [["1", "21-0.1"], ["27:exactly", null]] },
   "nocaps": [["1", "2"]],

@@ -1,6 +1,6 @@
 ---
 name: explain
-description: Turn a paper, blog post, essay or X post into a 1–2.5 minute horizontal explainer video where the picture shows exactly what the voice says. Use on /papertalk:explain <link or file>, "make a video of this paper/post", "explain this article in a video".
+description: Turn a paper, blog post, essay or X post into a 1–4 minute horizontal explainer video where the picture shows exactly what the voice says. Use on /papertalk:explain <link or file>, "make a video of this paper/post", "explain this article in a video".
 ---
 
 # papertalk: source in, explainer video out
@@ -45,6 +45,7 @@ If the person says "no stops" or "just make it", skip both stops.
 ## The rules that make it clear
 
 1. **One picture for the whole video.** Build it from the source's own core example: a tower of layers for a paper about a model's insides, the example sentence with arcs for attention, the system diagram for an engineering post. Every later point happens on that same picture: something lights up, moves, gets swapped or switched off. Do not cut to a new diagram per point.
+   **The exception is mathematics and data** (a theorem, a bound, a benchmark): one picture rarely carries it. Use a short run of scenes instead, one idea per scene, each drawn from numbers: an opening card (`hero`), a grid (`matrix`), curves on axes (`plot`), a tree (`diagram`), a quote. Compute every number in a small script that writes `storyboard.json`, as `${CLAUDE_PLUGIN_ROOT}/examples/vp-vnp/build.py` does; a chart that is only a sketch says "schematic" on screen. Such a video may run 3–4 minutes when the idea needs the room; otherwise aim for 1–2.5.
 2. **The picture shows what the voice says, at the word it says it.** Every change is cued to a word of the narration (`"9:spider"`). If a sentence has no visible change, rewrite the sentence or add the change.
 3. **A term appears only when its thing is already on screen.** Say "that middle stretch is the workspace" while the band lights up, not before.
 4. **Show, don't list.** No formulas in the narration, no bullet lists on screen when something can be shown. On-screen text is for names, the exact words a lens or a quote shows, and short notes of two to five words.
@@ -68,7 +69,7 @@ The video's folder is `<home>/videos/<name>/`, where `<name>` is short kebab-cas
 4. **Script.** Write `script.txt` (format below). Short sentences, spoken American English, one idea per line. Check each line against facts.md.
 5. *(Stop 1.)*
 6. **Voice.** With the free voice or own files: `pt voice <name>` (own files: `pt voice <name> --chunks` prints the text per take; ask the person for the WAVs, then `pt voice <name> take-1.wav …`). With ElevenLabs, use the `papertalk_voice` tool of this plugin's MCP server instead: it holds the key, the Bash tool doesn't.
-7. **Storyboard.** Write `storyboard.json` (`${CLAUDE_PLUGIN_ROOT}/docs/storyboard.md`): the one picture and every change cued to a word. For a sentence-shaped idea, use the row (the example sentence) and its elements. For a system, loop or argument, draw the final frame as one SVG next to the storyboard and reveal it part by part (`${CLAUDE_PLUGIN_ROOT}/docs/svg.md`). Worked examples: `${CLAUDE_PLUGIN_ROOT}/examples/`.
+7. **Storyboard.** Write `storyboard.json` (`${CLAUDE_PLUGIN_ROOT}/docs/storyboard.md`): the one picture and every change cued to a word. For a sentence-shaped idea, use the row (the example sentence) and its elements. For a system, loop or argument, draw the final frame as one SVG next to the storyboard and reveal it part by part (`${CLAUDE_PLUGIN_ROOT}/docs/svg.md`). For mathematics or data, write the scenes with `hero`, `matrix`, `plot`, `diagram` and `stats`, from a build script. The page is black with warm white ink and one gold accent; do not add other colours, glows or gradients. Worked examples: `${CLAUDE_PLUGIN_ROOT}/examples/`.
 8. **Check.** `pt check <name>` renders each moment small and reports overlapping or cut-off text. Fix and repeat until it says "no overlaps, nothing cut off". Then look at the contact sheets once, as a viewer: does each frame show what its caption says?
 9. *(Stop 2.)* **Render.** `pt render <name>` writes `<home>/out/<name>.mp4` in about 1–2 minutes.
 

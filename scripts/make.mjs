@@ -6,6 +6,7 @@
 //   node scripts/make.mjs <slug> still <sec>  one frame → out/<slug>-<sec>.png
 // Cues: "9" line start, "9$" line end, "9:key" first "key" in line 9, "9:key#2" the
 // second one, "B4" block 4 start, any of them with an offset: "9:key+0.3", "9$-0.2".
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -92,7 +93,7 @@ function walk(o, where, plain = false) {
   return r;
 }
 
-const sb = { paper: sb0.paper, row: null, tags: [], els: [], nocaps: [] };
+const sb = { paper: sb0.paper, row: null, tags: [], bar: sb0.bar ?? false, els: [], nocaps: [] };
 sb.tags = (sb0.tags ?? []).map(([c, text], i) => [cue(c, `tags[${i}]`), text]);
 sb.nocaps = (sb0.nocaps ?? []).map(([a, b], i) => [cue(a, `nocaps[${i}]`), b == null ? null : cue(b, `nocaps[${i}]`)]);
 if (sb0.row) {
@@ -142,6 +143,25 @@ for (const el of sb.els) {
   if (el.t === "title" && el.hl) add("ding", el.hlIn ?? (el.ins ? el.ins[el.ins.length - 1] + 0.1 : null));
   if (el.t === "clip") add("whoosh", el.in);
   if (el.t === "terminal") for (const l of el.lines ?? []) add(l.kind === "ok" ? "ding" : "tick", l.in);
+  if (el.t === "plot") {
+    for (const c of el.curves ?? []) add("whoosh", c.in ?? el.in);
+    for (const l of el.lines ?? []) add("whoosh", l.in ?? el.in);
+    // a dot with "on" lands when its curve's pen reaches it (the same sum as reach() in src/kit/plot.tsx)
+    const px = (q) => [((q[0] - el.xr[0]) / (el.xr[1] - el.xr[0])) * el.w, -((q[1] - el.yr[0]) / (el.yr[1] - el.yr[0])) * el.h];
+    for (const d of el.dots ?? []) {
+      const c = d.on != null ? el.curves?.[d.on] : null;
+      if (!c) { add("pop", d.in ?? el.in); continue; }
+      const pts = c.points.map(px);
+      const [tx, ty] = px([d.x, d.y]);
+      let total = 0, best = 0, bd = Infinity;
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push((total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])));
+      pts.forEach((q, i) => { const dd = Math.hypot(q[0] - tx, q[1] - ty); if (dd < bd) [bd, best] = [dd, i]; });
+      add("pop", (c.in ?? el.in) + (c.dur ?? 1.4) * (total ? cum[best] / total : 0));
+    }
+  }
+  if (el.t === "hero" && el.curve) add("whoosh", el.curve.in ?? el.in + 0.3);
+  if (el.t === "matrix") for (const p of el.picks ?? []) add("tick", p.in);
   if (el.t === "svg") {
     for (const s of el.steps ?? []) add(s.how === "draw" || !s.how ? "whoosh" : "pop", s.in);
     for (const f of el.flows ?? []) add("tick", f.in);
@@ -167,7 +187,47 @@ snd.sort((a, b) => a[1] - b[1]);
 const sfx = [];
 for (const s of snd) if (!sfx.length || s[1] - sfx[sfx.length - 1][1] >= 0.12) sfx.push(s);
 
-const props = { sb, caps: tm.caps, duration: tm.duration, audio: "voice.wav", sfx, theme: sb0.theme ?? "paper", captions: sb0.captions ?? true };
+// The camera stands still unless the storyboard asks for it. With "cam": "auto", `check` measures where
+// everything sits and writes cam.json: one move per moment, towards whatever has just appeared.
+// "cam": [{ "in": cue, "box": [left, top, right, bottom], "zoom": 1.4 }] sets the moves by hand.
+const CAM = path.join(DIR, "cam.json");
+const sig = crypto.createHash("sha1").update(JSON.stringify(sb)).update(JSON.stringify(tm.lines)).digest("hex").slice(0, 12);
+// Same numbers as the frame in src/kit/Kit.tsx: the picture lives between the source line and the caption.
+const FRAME = { w: 1920, h: 1080, top: 120, bottom: 940, zmax: 1.42 };
+const MIDY = (FRAME.top + FRAME.bottom) / 2;
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+// the camera position that frames a box with some air around it
+const aim = ([x0, y0, x1, y1], zmax = FRAME.zmax) => {
+  const z = clampN(Math.min(FRAME.w / (x1 - x0 + 300), (FRAME.bottom - FRAME.top) / (y1 - y0 + 180)), 1, zmax);
+  return { cx: r2(clampN((x0 + x1) / 2, FRAME.w / 2 / z, FRAME.w - FRAME.w / 2 / z)), cy: r2(clampN((y0 + y1) / 2, MIDY / z, FRAME.h - (FRAME.h - MIDY) / z)), z: Math.round(z * 1000) / 1000 };
+};
+// what that camera position shows of the page
+const viewOf = ({ cx, cy, z }) => [cx - FRAME.w / 2 / z, cy - (MIDY - FRAME.top) / z, cx + FRAME.w / 2 / z, cy + (FRAME.bottom - MIDY) / z];
+let cam = [];
+if (Array.isArray(sb0.cam)) {
+  // moves set by hand: the box is in the picture's own units (its viewBox), framed exactly, with no
+  // margin added and no limit at the edge of the page. A picture larger than the frame is a map the
+  // camera travels over; a box as large as the whole map pulls the camera back.
+  const pic = (sb0.els ?? []).find((e) => e.t === "svg" && e.markup);
+  const vbw = pic ? Number((/viewBox=["']\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)/.exec(pic.markup) ?? [])[1]) || FRAME.w : FRAME.w;
+  const ks = FRAME.w / vbw;
+  cam = walk(sb0.cam, "cam", true).map((k) => {
+    const [x0, y0, x1, y1] = k.box.map((v) => v * ks);
+    const z = Math.min(FRAME.w / (x1 - x0), (FRAME.bottom - FRAME.top) / (y1 - y0), k.zoom ?? 4);
+    return { in: k.in, cx: r2((x0 + x1) / 2), cy: r2((y0 + y1) / 2), z: Math.round(z * 1000) / 1000 };
+  });
+}
+else if (sb0.cam === "auto" && fs.existsSync(CAM)) {
+  const saved = JSON.parse(fs.readFileSync(CAM, "utf8"));
+  if (saved.sig === sig) cam = saved.keys;
+}
+if (errors.length) {
+  console.log(`✗ ${errors.length} cue problem(s):\n  ${errors.join("\n  ")}`);
+  process.exit(1);
+}
+const autoCam = sb0.cam === "auto";
+
+const props = { sb, caps: tm.caps, duration: tm.duration, audio: "voice.wav", sfx, theme: sb0.theme ?? "night", captions: sb0.captions ?? true, cam };
 const shared = path.join(DIR, "_shared/sfx");
 // sound effects are generated, not downloaded: scripts/sfx.mjs → assets/sfx, copied next to the voice
 if (!fs.existsSync(shared)) {
@@ -180,6 +240,7 @@ const run = (args) => spawnSync(REM, args, { cwd: ROOT, env, encoding: "utf8", m
 fs.mkdirSync(path.join(HOME, "out"), { recursive: true });
 const t0 = Date.now();
 
+if (cmd !== "check" && autoCam && !cam.length) console.log("! no camera track for this storyboard yet: run check first, it writes cam.json");
 if (cmd === "render") {
   fs.writeFileSync(path.join(DIR, "props.json"), JSON.stringify(props));
   const out = path.join(HOME, "out", `${slug}.mp4`);
@@ -214,7 +275,7 @@ if (cmd === "render") {
     if (times.length && v - times[times.length - 1] < 0.45) times[times.length - 1] = r2(v);
     else times.push(r2(v));
   }
-  fs.writeFileSync(path.join(DIR, "props-check.json"), JSON.stringify({ ...props, check: times }));
+  fs.writeFileSync(path.join(DIR, "props-check.json"), JSON.stringify({ ...props, cam: [], check: times }));
   const dir = path.join(HOME, "out", `${slug}-check`);
   fs.rmSync(dir, { recursive: true, force: true });
   const r = run(["render", "src/index.ts", "PaperTalk", dir, "--sequence", "--image-format=jpeg", "--scale=0.25", `--props=${path.join(DIR, "props-check.json")}`, `--public-dir=${DIR}`, "--log=verbose"]);
@@ -231,6 +292,61 @@ if (cmd === "render") {
     } catch {
       /* a log line split by the logger */
     }
+  }
+  // the camera track: at each moment, frame what has appeared in the last few seconds
+  if (autoCam) {
+    const seen = new Map();
+    for (const l of (r.stdout + r.stderr).split("\n").filter((l) => l.includes("PRIMERCAM "))) {
+      try {
+        const j = JSON.parse(l.slice(l.indexOf("PRIMERCAM ") + 10).trim());
+        seen.set(j.t, [...(seen.get(j.t) ?? []), ...j.b]);
+      } catch {
+        /* a log line split by the logger */
+      }
+    }
+    const moments = [...seen].sort((a, b) => a[0] - b[0]);
+    const idOf = (b) => b.map((v) => Math.round(v / 8)).join(",");
+    const WINDOW = 6; // seconds a new thing stays "what we are looking at"
+    const fresh = [];
+    const keys = [];
+    let before = new Set();
+    for (const [t, boxes] of moments) {
+      const usable = boxes.filter(([x0, y0, x1, y1]) => (x1 - x0) * (y1 - y0) < 0.6 * 1920 * 1080 && x1 > 0 && y1 > 0 && x0 < 1920 && y0 < 1080);
+      for (const b of usable) if (!before.has(idOf(b))) fresh.push([t, b]);
+      before = new Set(usable.map(idOf));
+      const live = fresh.filter(([at]) => at > t - WINDOW).map(([, b]) => b);
+      if (!live.length) continue;
+      let box = [Math.min(...live.map((b) => b[0])), Math.min(...live.map((b) => b[1])), Math.max(...live.map((b) => b[2])), Math.max(...live.map((b) => b[3]))];
+      // Text is never sliced by the frame: if the view would cut a piece of text, it widens to take
+      // that text in whole. Lines and shapes may leave the frame. So a crowded picture is shown whole,
+      // and the camera comes close only where there is room for it.
+      const texts = usable.filter((b) => b[4]);
+      const floor = 1;
+      for (let pass = 0; pass < 8; pass++) {
+        const v = viewOf(aim(box));
+        const seenPart = ([x0, y0, x1, y1]) => {
+          const ix = Math.min(x1, v[2]) - Math.max(x0, v[0]);
+          const iy = Math.min(y1, v[3]) - Math.max(y0, v[1]);
+          return ix > 0 && iy > 0 ? (ix * iy) / ((x1 - x0) * (y1 - y0)) : 0;
+        };
+        const cutBy = texts.map((b) => [seenPart(b), b]).filter(([part]) => part > 0.04 && part < 0.995).sort((p, q) => q[0] - p[0]);
+        let grew = false;
+        for (const [, b] of cutBy) {
+          const wider = [Math.min(box[0], b[0] - 24), Math.min(box[1], b[1] - 24), Math.max(box[2], b[2] + 24), Math.max(box[3], b[3] + 24)];
+          if (b[4] === 2 || aim(wider).z >= floor) {
+            box = wider;
+            grew = true;
+          }
+        }
+        if (!grew) break;
+      }
+      const k = { in: r2(Math.max(0, t - 0.65)), ...aim(box) };
+      const last = keys[keys.length - 1];
+      const near = last && Math.hypot(k.cx - last.cx, k.cy - last.cy) < 90 / k.z && Math.abs(k.z / last.z - 1) < 0.06;
+      if (!near) keys.push(k);
+    }
+    fs.writeFileSync(CAM, JSON.stringify({ sig, keys }));
+    console.log(`camera: ${keys.length} moves from ${moments.length} moments → cam.json`);
   }
   // contact sheets, 16 frames to a sheet, drawn by Remotion itself (no other tools needed)
   const frames = fs.readdirSync(dir).filter((f) => /^element-\d+\.jpe?g$/.test(f)).sort();

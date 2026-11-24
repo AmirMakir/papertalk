@@ -28,7 +28,9 @@ What works now, and what is left before publishing.
 
 - [ ] Quote card: the exact words, the author, the place in the source. Needed for essays and posts.
 - [ ] Post card: name, handle and the quoted sentence, without avatar or X interface.
-- [ ] Plots with axes: a line or scatter that draws itself, with a highlighted point.
+- [x] Plots with axes: curves that draw themselves, dots that land on them, labels along a curve (`plot`; `examples/vp-vnp`).
+- [x] An opening card (`hero`), a grid with its permanent and determinant (`matrix`), trees with square-cornered edges (`diagram` with `elbow`).
+- [ ] Scatter plots and bars on the same axes as `plot`.
 - [ ] Graphs that build: nodes and edges appearing, then a path lighting up. This is also the argument picture for essays.
 - [ ] Timeline.
 - [ ] Figure element (image, crop, zoom, highlight box), once figures are allowed.

@@ -1,9 +1,11 @@
 import React from "react";
 import { back, eio, eo, lerp, seg } from "../lib";
-import { F, HEADS, type Theme } from "../theme";
+import { EDGE_DARK, F, HEADS, type Theme, lift } from "../theme";
 import { parseTex, roleColor, Tex } from "./tex";
 import { Svg } from "./svg";
 import { Clip, Terminal } from "./media";
+import { Matrix } from "./matrix";
+import { Plot } from "./plot";
 
 // The building blocks of a papertalk video. A storyboard lists elements; every time in it is
 // already resolved to seconds (scripts/make.mjs turns "9:key" into a number).
@@ -206,7 +208,7 @@ const Tokens: C = ({ el, ctx }) => {
           <div
             key={i}
             data-box={`tokens ${el.text}@${i}`}
-            style={{ position: "absolute", left: cxOf(r, i), top: y, width: 62, height: 54, marginLeft: -31, marginTop: -27, borderRadius: 14, boxSizing: "border-box", border: `4px solid ${col}`, background: el.solid ? col : th.card, color: el.solid ? "#fff" : col, fontFamily: F.serif, fontStyle: "italic", fontWeight: 500, fontSize: 42, lineHeight: "44px", textAlign: "center", opacity: o, transform: `scale(${back(seg(t, at, 0.3))})` }}
+            style={{ position: "absolute", left: cxOf(r, i), top: y, width: 62, height: 54, marginLeft: -31, marginTop: -27, borderRadius: 14, boxSizing: "border-box", border: `4px solid ${col}`, background: el.solid ? col : th.card, boxShadow: lift(th, 0.6), color: el.solid ? "#fff" : col, fontFamily: F.serif, fontStyle: "italic", fontWeight: 500, fontSize: 42, lineHeight: "44px", textAlign: "center", opacity: o, transform: `scale(${back(seg(t, at, 0.3))})` }}
           >
             {el.text}
           </div>
@@ -274,6 +276,7 @@ const Label: C = ({ el, ctx }) => {
     textAlign: el.align ?? "center",
     background: el.plate ? th.bg : el.box ? th.card : undefined,
     border: el.box ? `4px solid ${roleColor(th, el.bc ?? el.c)}` : undefined,
+    boxShadow: el.box ? lift(th) : undefined,
     borderRadius: el.box ? 18 : 10,
     padding: el.box ? "14px 24px" : el.plate ? "2px 14px" : 0,
   };
@@ -382,7 +385,9 @@ const Formula: C = ({ el, ctx }) => {
           const p = seg(t, pt.in, 0.3);
           return (
             <span key={i} style={{ opacity: p, transform: `translateY(${(1 - eo(p)) * 14}px)`, display: "inline-flex", alignItems: "center" }}>
-              <Tex n={parseTex(pt.tex)} th={th} />
+              <span style={{ display: "inline-block" }}>
+                <Tex n={parseTex(pt.tex)} th={th} />
+              </span>
             </span>
           );
         })}
@@ -403,10 +408,10 @@ const Stats: C = ({ el, ctx }) => {
               <div style={{ fontFamily: F.serif, fontWeight: 600, fontSize: sz(el.size, 112), lineHeight: 1.1, color: roleColor(th, it.c), whiteSpace: "nowrap" }}>
                 <span style={{ position: "relative", padding: "0 10px" }}>
                   {it.hlIn != null ? <span style={{ position: "absolute", left: 0, right: 0, top: "20%", bottom: "8%", background: th.mark, borderRadius: 12, transform: `scaleX(${eo(seg(t, it.hlIn, 0.45))})`, transformOrigin: "0 50%" }} /> : null}
-                  <span style={{ position: "relative" }}>{it.big}</span>
+                  <span style={{ position: "relative", fontVariantNumeric: "tabular-nums" }}>{it.count ? Math.round(Number(String(it.big).replace(/[^0-9.]/g, "")) * eo(seg(t, it.in, it.dur ?? 1.2))).toLocaleString("en-US") : it.big}</span>
                 </span>
               </div>
-              {it.sub ? <div style={{ fontFamily: F.sans, fontWeight: 500, fontSize: 36, lineHeight: 1.3, color: th.muted, whiteSpace: "pre-line" }}>{it.sub}</div> : null}
+              {it.sub ? <div style={{ fontFamily: F.sans, fontWeight: 500, fontSize: el.subSize ?? 36, lineHeight: 1.3, color: th.muted, whiteSpace: "pre-line" }}>{it.sub}</div> : null}
             </div>
           );
         })}
@@ -557,6 +562,12 @@ const Diagram: C = ({ el, ctx }) => {
     const s = Math.min(Math.abs(dx) > 1e-6 ? A.hw / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? A.hh / Math.abs(dy) : Infinity, 1);
     return [A.x + dx * s, A.y + dy * s];
   };
+  // "elbow": true joins two nodes with a square-cornered line, as in a tree; "mid" (0–1 of the area) sets where it turns
+  const elbow = (A: { x: number; y: number; hh: number }, B: { x: number; y: number; hh: number }, e: any) => {
+    const down = B.y >= A.y;
+    const [sy, ey] = [A.y + (down ? A.hh : -A.hh), B.y + (down ? -B.hh : B.hh)];
+    return `M ${A.x} ${sy} V ${e.mid != null ? a.y + e.mid * a.h : (sy + ey) / 2} H ${B.x} V ${ey}`;
+  };
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080, opacity: vo }}>
       <svg width={1920} height={1080} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -578,8 +589,8 @@ const Diagram: C = ({ el, ctx }) => {
           const L = 18;
           return (
             <g key={k} opacity={o}>
-              <path d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`} fill="none" stroke={col} strokeWidth={e.w ?? 5} strokeLinecap="round" pathLength={1} strokeDasharray={e.dash ? undefined : 1} strokeDashoffset={e.dash ? undefined : 1 - p} style={e.dash ? { strokeDasharray: "4 14", opacity: p } : undefined} />
-              {e.head !== false && p > 0.9 ? <path d={`M ${x2 - L * Math.cos(ang - 0.45)} ${y2 - L * Math.sin(ang - 0.45)} L ${x2} ${y2} L ${x2 - L * Math.cos(ang + 0.45)} ${y2 - L * Math.sin(ang + 0.45)}`} fill="none" stroke={col} strokeWidth={e.w ?? 5} strokeLinecap="round" strokeLinejoin="round" /> : null}
+              <path d={e.elbow ? elbow(A, B, e) : `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`} fill="none" stroke={col} strokeWidth={e.w ?? (th.dark ? 3 : 5)} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={e.dash ? undefined : 1} strokeDashoffset={e.dash ? undefined : 1 - p} style={e.dash ? { strokeDasharray: "4 14", opacity: p } : undefined} />
+              {e.head !== false && !e.elbow && p > 0.9 ? <path d={`M ${x2 - L * Math.cos(ang - 0.45)} ${y2 - L * Math.sin(ang - 0.45)} L ${x2} ${y2} L ${x2 - L * Math.cos(ang + 0.45)} ${y2 - L * Math.sin(ang + 0.45)}`} fill="none" stroke={col} strokeWidth={e.w ?? 5} strokeLinecap="round" strokeLinejoin="round" /> : null}
             </g>
           );
         })}
@@ -623,14 +634,17 @@ const Diagram: C = ({ el, ctx }) => {
               lineHeight: 1.2,
               textAlign: "center",
               whiteSpace: "pre-line",
+              width: "max-content",
               color: kind === "pill" ? "#fff" : kind === "mark" ? th.markInk : col,
               background: kind === "pill" ? col : kind === "mark" ? th.mark : kind === "text" ? "transparent" : th.card,
-              border: kind === "box" ? `4px solid ${col}` : "none",
+              border: kind === "box" ? (th.dark ? `2.5px solid ${n.c ? col : EDGE_DARK}` : `4px solid ${col}`) : "none",
+              boxShadow: kind === "box" || kind === "pill" ? lift(th, 0.8) : undefined,
               borderRadius: kind === "pill" ? 999 : 16,
               padding: kind === "text" ? 0 : "10px 22px",
             }}
           >
             <Rich text={n.text} th={th} />
+            {n.tag ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 18, fontFamily: F.mono, fontWeight: 400, fontSize: (n.size ?? fs) * 0.58, color: th.muted, whiteSpace: "nowrap" }}>{n.tag}</span> : null}
           </div>
         );
       })}
@@ -648,7 +662,7 @@ const Boxes: C = ({ el, ctx }) => {
           const p = seg(t, at, 0.25);
           const hl = el.hl?.includes(i) && t >= (el.hlIn ?? at);
           return (
-            <div key={i} style={{ fontFamily: el.serif ? F.serif : F.mono, fontSize: sz(el.size, 40), fontWeight: 600, padding: "6px 14px", borderRadius: 12, border: `3px solid ${roleColor(th, hl ? (el.hc ?? "pen") : (el.c ?? "faint"))}`, background: hl ? th.mark : th.card, color: th.ink, opacity: p, transform: `scale(${0.8 + 0.2 * back(p)})`, whiteSpace: "nowrap" }}>
+            <div key={i} style={{ fontFamily: el.serif ? F.serif : F.mono, fontSize: sz(el.size, 40), fontWeight: 600, padding: "6px 14px", borderRadius: 12, border: `3px solid ${roleColor(th, hl ? (el.hc ?? "pen") : (el.c ?? "faint"))}`, background: hl ? th.mark : th.card, boxShadow: lift(th, 0.6), color: th.ink, opacity: p, transform: `scale(${0.8 + 0.2 * back(p)})`, whiteSpace: "nowrap" }}>
               <Rich text={s} th={th} />
             </div>
           );
@@ -693,7 +707,7 @@ const Cards: C = ({ el, ctx }) => {
         const ghost = seg(t, el.in + k * 0.07, 0.3);
         const p = seg(t, it.in - 0.05, 0.35);
         return (
-          <div key={k} data-box={p > 0 ? `card "${it.tag}"` : undefined} style={{ position: "absolute", left: x, top: y + (1 - eo(p)) * 14, width: cw, height: ch, boxSizing: "border-box", borderRadius: 26, border: p > 0 ? `4px solid ${th.ink}` : `4px dashed ${th.faint}`, background: p > 0 ? th.card : "transparent", opacity: (p > 0 ? 1 : ghost) * o, padding: "22px 26px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+          <div key={k} data-box={p > 0 ? `card "${it.tag}"` : undefined} style={{ position: "absolute", left: x, top: y + (1 - eo(p)) * 14, width: cw, height: ch, boxSizing: "border-box", borderRadius: 26, border: p > 0 ? `4px solid ${th.ink}` : `4px dashed ${th.faint}`, background: p > 0 ? th.card : "transparent", boxShadow: p > 0 ? lift(th) : undefined, opacity: (p > 0 ? 1 : ghost) * o, padding: "22px 26px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
             {p > 0 ? (
               <>
                 <div style={{ alignSelf: "flex-start", position: "relative", fontFamily: F.mono, fontWeight: 700, fontSize: 34, lineHeight: 1.2, color: th.ink, padding: "0 10px", whiteSpace: "nowrap" }}>
@@ -807,7 +821,7 @@ const Tower: C = ({ el, ctx }) => {
     lens = (
       <>
         <div style={{ position: "absolute", left: x + R * 0.62, top: y + R * 0.62, width: 16, height: 62, borderRadius: 8, background: th.ink, transform: "rotate(-45deg)", transformOrigin: "50% 0", opacity: lo }} />
-        <div data-box="lens" style={{ position: "absolute", left: x - R, top: y - R, width: 2 * R, height: 2 * R, boxSizing: "border-box", borderRadius: "50%", border: `7px solid ${th.ink}`, background: th.card, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: lo, transform: `scale(${back(seg(t, shown, 0.35))})` }}>
+        <div data-box="lens" style={{ position: "absolute", left: x - R, top: y - R, width: 2 * R, height: 2 * R, boxSizing: "border-box", borderRadius: "50%", border: `7px solid ${th.ink}`, background: th.card, boxShadow: lift(th, 1.2), display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: lo, transform: `scale(${back(seg(t, shown, 0.35))})` }}>
           {moved ? (
             <>
               {word(prev.text, prev.c, Math.max(0, 1 - 2 * mv))}
@@ -837,7 +851,7 @@ const Tower: C = ({ el, ctx }) => {
     if (o <= 0) return null;
     const bc = roleColor(th, b.c ?? "pen");
     return (
-      <div key={`bb${i}`} data-box={`bubble "${b.text}"`} style={{ position: "absolute", left: b.col != null ? cx[b.col] : (cx[0] + cx[last]) / 2, top: ly(b.layer ?? 4), transform: `translate(-50%, -50%) scale(${back(seg(t, b.in, 0.35))})`, opacity: o, fontFamily: F.serif, fontWeight: 600, fontSize: b.size ?? 64, lineHeight: 1.1, color: bc, border: `5px dashed ${bc}`, borderRadius: 999, padding: "10px 44px", background: th.card, whiteSpace: "nowrap" }}>
+      <div key={`bb${i}`} data-box={`bubble "${b.text}"`} style={{ position: "absolute", left: b.col != null ? cx[b.col] : (cx[0] + cx[last]) / 2, top: ly(b.layer ?? 4), transform: `translate(-50%, -50%) scale(${back(seg(t, b.in, 0.35))})`, opacity: o, fontFamily: F.serif, fontWeight: 600, fontSize: b.size ?? 64, lineHeight: 1.1, color: bc, border: `5px dashed ${bc}`, borderRadius: 999, padding: "10px 44px", background: th.card, boxShadow: lift(th), whiteSpace: "nowrap" }}>
         <Rich text={b.text} th={th} />
         {b.note ? (
           <div style={{ position: "absolute", left: "50%", top: "100%", marginTop: 20, transform: "translateX(-50%)", fontFamily: F.sans, fontWeight: 700, fontSize: 38, lineHeight: 1.15, textAlign: "center", color: roleColor(th, b.nc ?? "red"), opacity: seg(t, b.nin ?? b.in, 0.3), whiteSpace: "pre" }}>
@@ -867,7 +881,7 @@ const Tower: C = ({ el, ctx }) => {
         </div>
       ) : null}
       {aCur && aCur.text ? (
-        <div data-box="tower answer" style={{ position: "absolute", left: cx[ac], top: yAns, transform: `translateX(-50%) scaleY(${aFlip})`, fontFamily: F.serif, fontWeight: 600, fontSize: 52, lineHeight: 1.1, color: roleColor(th, aCur.c ?? "ink"), border: `4px solid ${roleColor(th, aCur.c ?? "ink")}`, borderRadius: 16, background: th.card, padding: "2px 22px", whiteSpace: "nowrap", opacity: seg(t, steps[0].in, 0.3) }}>
+        <div data-box="tower answer" style={{ position: "absolute", left: cx[ac], top: yAns, transform: `translateX(-50%) scaleY(${aFlip})`, fontFamily: F.serif, fontWeight: 600, fontSize: 52, lineHeight: 1.1, color: roleColor(th, aCur.c ?? "ink"), border: `4px solid ${roleColor(th, aCur.c ?? "ink")}`, borderRadius: 16, background: th.card, boxShadow: lift(th, 0.8), padding: "2px 22px", whiteSpace: "nowrap", opacity: seg(t, steps[0].in, 0.3) }}>
           <Rich text={aCur.text} th={th} />
         </div>
       ) : null}
@@ -885,7 +899,8 @@ const Missing: C = ({ el, ctx }) => (
 
 export const BACK: Record<string, C> = { mark: Mark, underline: Underline };
 export const SVG: Record<string, C> = { arcs: Arcs };
-const FRONT: Record<string, C> = { clip: Clip, terminal: Terminal, svg: Svg, tower: Tower, strike: Strike, tokens: Tokens, values: Values, label: Label, title: Title, chips: Chips, formula: Formula, stats: Stats, bars: Bars, table: Table, grid: Grid, stack: Stack, diagram: Diagram, cards: Cards, end: End, boxes: Boxes };
+const Nothing: C = () => null; // drawn by the Kit itself, above the picture
+const FRONT: Record<string, C> = { hero: Nothing, plot: Plot, matrix: Matrix, clip: Clip, terminal: Terminal, svg: Svg, tower: Tower, strike: Strike, tokens: Tokens, values: Values, label: Label, title: Title, chips: Chips, formula: Formula, stats: Stats, bars: Bars, table: Table, grid: Grid, stack: Stack, diagram: Diagram, cards: Cards, end: End, boxes: Boxes };
 export const ROW_ONLY = new Set(["tower", "mark", "underline", "strike", "arcs", "tokens", "values", "dim", "swap", "replace"]);
 export const MODIFIERS = new Set(["dim", "swap", "replace"]);
 

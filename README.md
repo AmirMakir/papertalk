@@ -1,10 +1,11 @@
 # papertalk
 
-Give it a paper, a blog post or a post on X. Get back a 1–2.5 minute explainer video, 16:9, where the picture shows exactly what the voice is saying.
+Give it a paper, a blog post or a post on X. Get back a 1–4 minute explainer video, 16:9, where the picture shows exactly what the voice is saying.
 
 <p>
-  <img src="docs/media/jspace.gif" width="49%" alt="A paper explained on one picture: a lens rides up a tower of model layers and reads the word spider in the middle">
-  <img src="docs/media/always-on.gif" width="49%" alt="A blog post explained as one diagram: an agent with its inbox, timers, memory, permissions and outbox">
+  <img src="docs/media/vp-vnp.gif" width="32%" alt="A maths paper explained with pictures drawn from numbers: a three by three grid whose six products add up to the permanent, then the determinant with half the signs flipped">
+  <img src="docs/media/jspace.gif" width="32%" alt="A paper explained on one picture: a lens rides up a tower of model layers and reads the word spider in the middle">
+  <img src="docs/media/always-on.gif" width="32%" alt="A blog post explained as one diagram: an agent with its inbox, timers, memory, permissions and outbox">
 </p>
 
 Claude Code does the reading and the writing. papertalk does the rest: it fetches the source, voices the script, times every word, draws and animates the picture, checks every frame for overlapping text and renders the video.
@@ -46,6 +47,8 @@ The plugin then loads from your folder, and videos go into `videos/` and `out/` 
 ## What makes the videos clear
 
 - **One picture for the whole video**, built from the source's own example. Every point happens on it: something lights up, moves, gets swapped or switched off.
+- **Or a short run of scenes drawn from numbers**, when the idea is mathematics or data: a grid, a plot, a tree, one idea per scene. A small script computes every number and writes the storyboard ([`examples/vp-vnp`](examples/vp-vnp)).
+- **A plain black page**: warm white ink, one gold accent, thin lines, nothing glows. `"theme": "paper"` gives the light look of the two older examples above.
 - **The picture changes on the word that names the change.** Timings come from the voice itself, word by word.
 - **A term appears only once its thing is on screen.**
 - **No formulas or bullet lists where something can be shown.** One caption line, because feeds autoplay muted.
@@ -98,7 +101,7 @@ source ──ingest──▶ source.md ──Claude──▶ facts.md, script.tx
 ```
 
 ```
-src/kit/          the picture: sentence row, arcs, tower and lens, bars, diagrams, svg, the frame checker
+src/kit/          the picture: sentence row, arcs, tower and lens, bars, diagrams, plots, grids, svg, the frame checker
 scripts/          papertalk.mjs (one entry point), ingest, voice (+ word aligner, local TTS), make (check and render), doctor, sound effects
 skills/explain/   the Claude Code skill: rules, steps, two stops
 .claude-plugin/   plugin manifest (settings, MCP server) and the marketplace entry

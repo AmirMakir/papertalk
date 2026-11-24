@@ -1,0 +1,46 @@
+# A Hook
+On {23 November|November twenty-third}, Anthropic published a proof written by Claude.
+It answers a question that has been open since {1979|nineteen seventy-nine}: a close cousin of {P vs NP|P versus N P}.
+A computer has checked every step. No human has yet. Here is the idea, and what it leaves open.
+# B Two recipes
+Start with a grid of numbers. Two famous recipes turn that grid into a single number.
+Pick one entry from each row, never using a column twice, and multiply them.
+Do this for every possible choice. The permanent adds up all the products.
+The determinant takes the same products, but subtracts half of them.
+The only difference is the signs.
+# C The cost
+That small difference changes everything.
+A three by three grid has six products. A twenty by twenty grid has more than two quintillion.
+So count the cost in steps. Each step adds or multiplies two numbers.
+For the determinant there is a shortcut: the number of steps grows like a power of the grid size.
+For the permanent, every known method still grows exponentially.
+# D The question
+In {1979|nineteen seventy-nine}, Leslie Valiant asked: does the permanent have a shortcut too?
+He conjectured that it does not. {VP|V P} is the class of formulas with a shortcut. {VNP|V N P} is a larger class that contains the permanent.
+So the conjecture reads: {VP ≠ VNP|V P is not equal to V N P}.
+For forty-seven years, the best proven limit was tiny: only slightly more steps than the grid has entries.
+# E The result
+The new paper proves a much higher floor.
+On this chart, every fixed power of the grid size is a straight line.
+The new floor curves up and overtakes each one.
+So for large grids, the permanent has no such shortcut. {VP ≠ VNP|V P is not equal to V N P}.
+# F The proof
+How do you prove that a shortcut does not exist? You cannot try them all.
+The proof turns the size of a circuit into lengths in a kind of geometry, and shows that this geometry never curves like a sphere.
+That leaves two cases. The paper cannot say which one is true, so it handles both.
+In the flat case, the geometry alone forces every circuit to be large.
+In the other case, a small circuit could be turned into an accelerator: a program that speeds up every computation.
+Feed that program to itself, and its output would have to equal itself plus one. No such number exists.
+Both cases end the same way: no shortcut.
+# G The check
+Was it checked? The paper comes with a formal proof in Lean: {324|three hundred and twenty-four} files.
+Two independently written checkers verified every step.
+But the paper says it plainly: "No human mathematician has checked the proofs."
+And only AI readers judged whether the formal statement says what is meant.
+# H The limits
+It also does not solve {P vs NP|P versus N P}.
+These circuits must work for every number, not just zeros and ones. So the result says nothing about ordinary programs.
+And the new floor is still far below the best known methods. In the paper's words, there is "still plenty of room to tighten the bounds."
+# I End
+If it holds up, a forty-seven-year-old conjecture is settled by a proof that no person wrote.
+The paper and the Lean code are public. The link is below.

@@ -26,15 +26,30 @@ A cue that does not resolve stops the build with the line's text, so typos show 
            "alts": [ { "text": "Think of a sport.", "in": "14:new", "out": "16" } ] },
   "tags": [["6", "Methods · The Jacobian Lens"], ["20", ""]],
   "nocaps": [["24", null]],
-  "theme": "paper",
+  "theme": "night",
   "els": [ … ]
 }
 ```
 
-- `paper.id` stays in the top-left corner the whole time: the viewer always knows what is being explained.
+- `paper` names the source: the end card prints its title, link and byline. With `"bar": true`, `paper.id` also stays in the top-left corner the whole time.
 - `row` is the example sentence the picture is built on. `line` makes its words appear as they are said; `show: [[in, out]]` limits when it is visible; `alts` swaps in up to three other sentences for a while.
-- `tags` is the section badge, top right: where in the source this part comes from. An empty text hides it.
-- `nocaps` hides captions between two cues. `theme` is `paper` (light) or `night`.
+- `tags` is the section badge, top right (shown with `"bar": true`): where in the source this part comes from. An empty text hides it.
+- `"bar": true` shows the source line and the tag badge at the top of the frame; they are off by default.
+- `nocaps` hides captions between two cues. `theme` is `night` (the default: black page, warm white ink, one gold accent, no glow) or `paper` (light).
+
+## Camera
+
+The camera stands still by default: the whole 1920×1080 page is the frame.
+
+- `"cam": "auto"` lets it glide: `check` measures where everything sits and saves one move per moment in
+  `cam.json`, towards what has just appeared. It comes closer only where no text would be cut by the frame,
+  so a crowded picture is still shown whole. Run `check` again after changing the storyboard: an old
+  `cam.json` is ignored.
+- `"cam": [{ "in": "8", "box": [0, 190, 1920, 1010] }]` sets the moves by hand: at the cue, frame exactly that
+  box (left, top, right, bottom, in the picture's own units, its `viewBox`). `zoom` caps how close it goes.
+  A hand-set move may cut things: look at stills before rendering. With an SVG larger than the frame
+  (say `viewBox="0 0 3840 2160"`) the picture is a map: each zone fills the screen when the camera is on it,
+  and a box as large as the map pulls the camera back (`docs/svg.md`, "Drawing for the camera").
 
 ## Colours and markup
 
@@ -73,14 +88,17 @@ Placed by `area`: `title`, `top`, `mid`, `under`, `full`, plus `x` (`left`, `rig
 
 | `t` | What it does | Main fields |
 |---|---|---|
+| `hero` | the opening card: a big serif title on the page colour, a rule, lines that come in on cue and, with `curve`, one curve from the video's own maths drawn across the bottom with dots landing on it; add `"nocaps": [[in, out]]` at the top level while it is up | `title`, `lines`, `lin`, `curve: {points, dots, base, dur, note}` |
+| `plot` | a plot from numbers: axes, curves that draw themselves, straight lines, dots, notes; `x y w h` place it on the 1920×1080 page, `xr` `yr` are the numbers at its edges; a dot with `"on": 0` lands when curve 0 reaches it; see the head of `src/kit/plot.tsx` | `axes`, `curves: [{points, c, in, dur, step, label, rot}]`, `lines`, `dots`, `notes`, `title`, `note` |
+| `matrix` | a square grid of letters and the recipes that turn it into one number: each pick lights one entry per row and adds its product to every sum; `mode: "det"` works out the signs; see the head of `src/kit/matrix.tsx` | `n`, `x`, `y`, `cell`, `picks: [{perm, in}]`, `restAt`, `signsAt`, `sums: [{label, mode, y, in}]` |
 | `title` | big serif title, word by word | `text`, `ins`, `hl` (words to highlight), `wrap`, `maxw`, `size` |
 | `chips` | term + short gloss pairs | `items: [{term, gloss, in, gin, c}]` |
 | `formula` | a small TeX subset (only when the formula is the point) | `tex` or `parts` |
-| `stats` | big numbers with a line under each | `items: [{big, sub, in, c}]` |
+| `stats` | big numbers with a line under each; `count: true` counts up to the number | `items: [{big, sub, in, c, count, dur}]`, `subSize` |
 | `bars` | bars that grow, and with `to: {v, in, c}` change height | `items: [{label, v, text, in, to}]`, `max`, `h`, `bw` |
 | `table` | small table, rows appear one by one | `cols`, `rows`, `rowIns`, `hl` |
 | `grid`, `stack` | counted cells, stacked boxes | `items` |
-| `diagram` | nodes and edges at fractions of the area | `nodes: [{id, text, x, y, kind, in}]`, `edges: [{a, b, label, bend, dash, in}]` |
+| `diagram` | nodes and edges at fractions of the area; `elbow: true` joins two nodes with a square-cornered line, as in a tree (`mid` sets where it turns) | `nodes: [{id, text, x, y, kind, in, tag}]`, `edges: [{a, b, label, bend, dash, elbow, mid, in}]` |
 | `boxes` | a row of words in boxes | `items`, `ins`, `hl` |
 | `cards` | where each thing lives in the source, each card may hold a small copy of another element (`pic`) | `items: [{tag, note, in, pic}]` |
 | `end` | the link and byline | `link`, `byline`, `size` |

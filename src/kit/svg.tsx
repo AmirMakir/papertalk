@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useMemo } from "react";
 import { back, eio, eo, seg } from "../lib";
-import { F, type Theme } from "../theme";
+import { EDGE_DARK, F, liftSvg, type Theme } from "../theme";
 import type { Ctx, El } from "./els";
 
 // A hand-drawn SVG picture, animated by cues. The agent draws once on a 1920×1080
@@ -74,6 +74,7 @@ function prepare(markup: string, th: Theme, pre: string, stepIds: Set<string>) {
   for (const e of Array.from(svg.querySelectorAll("[id]"))) {
     const id = e.getAttribute("id")!;
     if (e.nodeName === "path") paths[id] = e.getAttribute("d") ?? "";
+    e.setAttribute("data-cam", id); // the check reads where each part sits, for the camera
     e.setAttribute("id", pre + id);
     if (stepIds.has(id) && e.getAttribute("transform")) {
       const g = doc.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -120,7 +121,16 @@ export const Svg: React.FC<{ el: El; ctx: Ctx }> = ({ el, ctx }) => {
   const prep = useMemo(() => prepare(String(el.markup ?? "<svg/>"), th, pre, new Set(steps.map((s) => s.id))), [el.markup, th, pre]); // eslint-disable-line react-hooks/exhaustive-deps
   const o = seg(t, el.in, 0.4) * (el.out == null ? 1 : 1 - seg(t, el.out, 0.4));
   if (o <= 0) return null;
-  const css: string[] = [];
+  // cards inside the picture sit a little above the page
+  const css: string[] = [
+    `[data-ptsvg] :is(rect,circle,ellipse)[fill="${th.card}"][stroke]{filter:${liftSvg(th)}}`,
+    // the pen is ink that is still wet: filled pen shapes get a soft halo of their own colour
+  ];
+  if (!th.dark) css.push(`[data-ptsvg] :is(rect,circle,ellipse)[fill="${th.pen}"]{filter:drop-shadow(0 0 7px ${th.pen}66)}`);
+  if (th.dark) {
+    // quiet edges on cards; no halos on the black page: lines stay thin and sharp
+    css.push(`[data-ptsvg] rect[fill="${th.card}"][stroke="${th.ink}"]{stroke:${EDGE_DARK};stroke-width:3px}`);
+  }
   // an id may appear in several steps (shown, hidden, shown again): the latest one that has started wins
   const cur = new Map<string, any>();
   for (const s of steps) if (!cur.has(s.id) || t >= s.in - 0.01) cur.set(s.id, s);
@@ -155,13 +165,13 @@ export const Svg: React.FC<{ el: El; ctx: Ctx }> = ({ el, ctx }) => {
   // glow: a highlighter halo on a part while it is being talked about
   for (const g of el.glow ?? []) {
     const v = seg(t, g.in, 0.3) * (g.out == null ? 1 : 1 - seg(t, g.out, 0.3));
-    if (v > 0) css.push(`#${pre}${g.id}{filter:drop-shadow(0 0 ${(14 * v).toFixed(1)}px ${(th as any)[g.c ?? "pen"] ?? g.c})}`);
+    if (v > 0 && !th.dark) css.push(`#${pre}${g.id}{filter:drop-shadow(0 0 ${(14 * v).toFixed(1)}px ${(th as any)[g.c ?? "pen"] ?? g.c})}`);
   }
   const k = 1920 / (prep.vb[2] || 1920);
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080, opacity: o, pointerEvents: "none" }}>
       <style>{css.join("\n")}</style>
-      <div style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: prep.html }} />
+      <div data-ptsvg style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: prep.html }} />
       <div style={{ position: "absolute", left: 0, top: 0, width: prep.vb[2], height: prep.vb[3], transform: `scale(${k}) translate(${-prep.vb[0]}px, ${-prep.vb[1]}px)`, transformOrigin: "0 0" }}>
         {(el.flows ?? []).map((f: any, i: number) => {
           const d = prep.paths[f.path];

@@ -10,7 +10,7 @@ type N = string | { k: "frac"; a: N[]; b: N[] } | { k: "sqrt"; a: N[] } | { k: "
 const SYM: Record<string, string> = {
   alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", theta: "θ", lambda: "λ", mu: "μ", pi: "π", sigma: "σ", tau: "τ", phi: "φ", omega: "ω",
   Sigma: "Σ", Delta: "Δ", nabla: "∇", partial: "∂", cdot: "·", times: "×", to: "→", approx: "≈", le: "≤", ge: "≥", in: "∈", sum: "Σ",
-  infty: "∞", ldots: "…", neq: "≠", pm: "±", rightarrow: "→", leftarrow: "←", mid: "|", top: "⊤",
+  zeta: "ζ", rho: "ρ", eta: "η", xi: "ξ", cdots: "⋯", infty: "∞", ldots: "…", neq: "≠", pm: "±", rightarrow: "→", leftarrow: "←", mid: "|", top: "⊤",
 };
 
 export const parseTex = (s: string): N[] => {

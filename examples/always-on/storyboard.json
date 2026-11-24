@@ -1,5 +1,6 @@
 // Building always-on agents (claude.com, William Hu, 13 Nov 2026): one picture, the agent and its five pieces.
 {
+  "theme": "paper", "bar": true,
   "paper": { "id": "claude.com · Building always-on agents", "title": "Building always-on agents", "link": "claude.com/resources/articles/building-always-on-agents", "byline": "William Hu · Anthropic, November 2026" },
   "tags": [["4", "The cycle behind the always-on agent"], ["5", "The core primitives"], ["6", "Event inbox"], ["8", "Timers"], ["10", "Memory"], ["12", "Permissions"], ["14", "Outbox"], ["16", "How everything fits together"], ["18", ""]],
   "els": [

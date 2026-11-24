@@ -18,6 +18,23 @@ A 20-part picture takes one pass to write. Because the layout is fixed from the 
 - Text no smaller than 22 px; labels 28–34 px; names of the main parts 34 px bold.
 - Lines 5 px, small chips 3 px, round caps.
 
+## Drawing for the camera
+
+A picture with more than about eight parts is too small to read when all of it has to fit one frame.
+Draw it as a map instead, and let the camera visit one zone at a time, with hand-set moves
+(`"cam": [...]` in the storyboard, `docs/storyboard.md`). Four zones is a good size for a two-minute video.
+
+- `viewBox="0 0 3840 2160"`: four screens. A zone fills the screen when the camera is on it, so draw each zone
+  the way you would draw a full frame: names 36 to 56 px, notes 26 to 34 px, lines 5 to 6 px.
+- Keep a zone's content inside about 1600 x 700 and leave 250 px or more between zones, so a zone never shows
+  a slice of its neighbour.
+- Keep everything between y 260 and y 1880, so the last, pulled-back view shows the whole map.
+- The band between the two rows (y 1000 to 1120) is free: it is a good place for what appears in the last view.
+- Set the camera by hand in the storyboard (`cam`, see `docs/storyboard.md`): one box per beat, the zone's
+  content plus about 80 px on each side. Inside a zone, come closer for a single thing and go wider as more
+  of the zone fills in. The last box is the whole map: `[0, 240, 3840, 1880]`.
+- Then look at stills of every beat. The check finds overlapping text; it does not see a bad framing.
+
 ## Tokens
 
 | In the SVG | Becomes |
