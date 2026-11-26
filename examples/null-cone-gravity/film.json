@@ -1,0 +1,25 @@
+{
+  "fps": 30,
+  "breath": 0.6,
+  "scenes": ["s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10", "s11", "s12", "s13"],
+  "lead": { "s01": 0.5 },
+  "tail": { "s13": 2.4 },
+  "crossfade": 12,
+  "endFade": 15,
+  "review": {
+    "s01": ["diamond of spacetime"],
+    "s02": ["blow up into infinities", "no fixed stage", "rulers and clocks"],
+    "s03": ["light arriving", "the corner", "ray by ray"],
+    "s04": ["corner", "squeeze", "same area"],
+    "s05": ["very little is left", "two kinds of gravitational wave", "its area"],
+    "s06": ["bell curve", "ripples are gravitons", "count states"],
+    "s07": ["bricks", "add up every state", "add up to one"],
+    "s08": ["pair of gravitons", "climbs forever", "finite number"],
+    "s09": ["infinitely many states", "four dimensions", "finitely many states"],
+    "s10": ["outgoing light stops spreading", "area over four", "106 over 45", "Ashoke Sen"],
+    "s11": ["Einstein's equations", "averaged ripples"],
+    "s12": ["not yet refereed", "strong evidence"],
+    "s13": ["GPT-6 Astra", "400 million tokens"]
+  },
+  "x2m": [["s02", 4], ["s10", 8]]
+}

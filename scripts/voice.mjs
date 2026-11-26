@@ -8,6 +8,10 @@
 //   node scripts/voice.mjs <slug> --eleven          ElevenLabs (ELEVENLABS_API_KEY in .env), exact timings
 //   node scripts/voice.mjs <slug> <take> [take …]   your own takes in script order: WAV files from any TTS
 //   node scripts/voice.mjs <slug> --chunks          the text to send per take, for any other TTS
+//   node scripts/voice.mjs <slug> <take> --times words.json
+//                                                   exact word times from a transcription of that take
+//                                                   ({ "words": [{ "text", "start_ms", "end_ms" }] }); the take's own
+//                                                   pauses are kept as they are
 //
 // Reads videos/<slug>/script.txt, writes videos/<slug>/voice.wav and timing.json.
 import fs from "node:fs";
@@ -50,6 +54,7 @@ for (const f of [path.join(HOME, ".env")])
 let sr = 24000;
 let audio;
 let times;
+let asr = null; // word times from a transcription (--times): exact, so the take is kept as it is
 if (!rest.length) {
   const mode = process.env.PAPERTALK_VOICE || env.PAPERTALK_VOICE || (process.env.ELEVENLABS_API_KEY || env.ELEVENLABS_API_KEY ? "eleven" : "local");
   if (mode === "files") throw new Error("voice is set to your own files: run with --chunks for the text, then pass the WAV files in order");
@@ -110,7 +115,14 @@ if (rest[0] === "--eleven") {
   audio = concat(parts);
   if (times.length !== sc.words.length) throw new Error(`aligned ${times.length} of ${sc.words.length} words`);
 } else {
+  const ti = rest.indexOf("--times");
+  if (ti >= 0) {
+    const j = JSON.parse(fs.readFileSync(rest[ti + 1], "utf8"));
+    asr = j.words ?? j;
+    rest.splice(ti, 2);
+  }
   if (!rest.length) throw new Error("give the takes in script order");
+  if (asr && rest.length > 1) throw new Error("--times goes with one take: join the takes into one WAV and transcribe that");
   const parts = [];
   for (const f of rest) {
     const buf = fs.readFileSync(f);
@@ -125,9 +137,57 @@ if (rest[0] === "--eleven") {
     sr = w.sr;
     parts.push(w.x, new Float32Array(sr));
   }
-  audio = concat(parts);
-  const a = align(audio, sr, sc.words);
-  times = a.words;
+  audio = concat(asr ? parts.filter((_, i) => i % 2 === 0) : parts);
+  times = asr ? mapTimes(sc.words, asr) : align(audio, sr, sc.words).words;
+}
+
+// Word times from a transcription, laid onto the script's spoken words. The two differ where the transcriber writes
+// "1979" for "nineteen seventy-nine" or "VP" for "V P": a group of words on one side is matched to a group on the
+// other, and the group's time is shared out by syllables.
+function mapTimes(words, heard) {
+  const nz = (v) => String(v).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const A = words.map((w) => nz(w.tok));
+  const B = heard.map((w) => nz(w.text));
+  const [n, m] = [A.length, B.length];
+  const cost = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(Infinity));
+  const back = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(null));
+  cost[0][0] = 0;
+  for (let i = 0; i <= n; i++)
+    for (let j = 0; j <= m; j++) {
+      const c = cost[i][j];
+      if (c === Infinity) continue;
+      for (let k = 1; k <= 8 && i + k <= n; k++)
+        for (let q = 1; q <= 3 && j + q <= m; q++) {
+          if (k > 3 && q > 1) continue;
+          const same = A.slice(i, i + k).join("") === B.slice(j, j + q).join("");
+          const step = same ? 0.001 * (k + q - 2) : 1 + 0.25 * (k + q); // equal words pair one to one; groups only where needed
+          if (c + step < cost[i + k][j + q]) {
+            cost[i + k][j + q] = c + step;
+            back[i + k][j + q] = [i, j];
+          }
+        }
+    }
+  if (cost[n][m] === Infinity) throw new Error("the transcription does not line up with the script");
+  const out = new Array(n);
+  let [i, j] = [n, m];
+  let odd = 0;
+  while (i > 0 || j > 0) {
+    const [pi, pj] = back[i][j];
+    const a = heard[pj].start_ms / 1000;
+    const b = heard[j - 1].end_ms / 1000;
+    if (A.slice(pi, i).join("") !== B.slice(pj, j).join("")) odd++;
+    const wts = words.slice(pi, i).map((w) => 0.3 + w.syl);
+    const sum = wts.reduce((x, y) => x + y, 0);
+    let at = a;
+    for (let k = pi; k < i; k++) {
+      const d = ((b - a) * wts[k - pi]) / sum;
+      out[k] = { start: at, end: at + d };
+      at += d;
+    }
+    [i, j] = [pi, pj];
+  }
+  console.log(`word times from the transcription: ${n} spoken words on ${m} heard, ${odd} group(s) spelled differently`);
+  return out;
 }
 
 // Rebuild the track: keep the speech, set the pauses by punctuation.
@@ -136,7 +196,13 @@ const pieces = [];
 const map = [];
 let out = 0.15;
 let from = Math.max(0, times[0].start - 0.03);
-for (let i = 0; i < sc.words.length; i++) {
+if (asr) {
+  // keep the take whole: its pauses are the reader's own
+  const end = Math.min(audio.length / sr, times[times.length - 1].end + 0.25);
+  map.push({ a: from, b: end, o: out });
+  pieces.push(fade(audio.subarray(Math.round(from * sr), Math.round(end * sr)), sr), new Float32Array(Math.round(2.8 * sr))); // room for the end card
+}
+for (let i = 0; i < sc.words.length && !asr; i++) {
   const w = sc.words[i];
   const last = i === sc.words.length - 1;
   const gap = last ? 0 : times[i + 1].start - times[i].end;
@@ -210,7 +276,7 @@ const rates = lines.map((l) => {
 const med = [...rates].sort((a, b) => a - b)[Math.floor(rates.length / 2)];
 const odd = lines.filter((l, i) => rates[i] > med * 1.45 || rates[i] < med / 1.45).map((l) => l.line);
 const mm = Math.floor(duration / 60);
-console.log(`voice.wav ${mm}:${String(Math.round(duration - mm * 60)).padStart(2, "0")} · ${lines.length} lines · ${blocks.length} blocks · timings ${rest[0] === "--eleven" ? "exact (ElevenLabs)" : "local aligner"}${odd.length ? ` · listen to lines ${odd.join(", ")} (odd pace)` : ""}`);
+console.log(`voice.wav ${mm}:${String(Math.round(duration - mm * 60)).padStart(2, "0")} · ${lines.length} lines · ${blocks.length} blocks · timings ${rest[0] === "--eleven" ? "exact (ElevenLabs)" : asr ? "from the transcription" : "local aligner"}${odd.length ? ` · listen to lines ${odd.join(", ")} (odd pace)` : ""}`);
 
 function concat(arrs) {
   const n = arrs.reduce((a, x) => a + x.length, 0);

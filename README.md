@@ -48,6 +48,7 @@ The plugin then loads from your folder, and videos go into `videos/` and `out/` 
 
 - **One picture for the whole video**, built from the source's own example. Every point happens on it: something lights up, moves, gets swapped or switched off.
 - **Or a short run of scenes drawn from numbers**, when the idea is mathematics or data: a grid, a plot, a tree, one idea per scene. A small script computes every number and writes the storyboard ([`examples/vp-vnp`](examples/vp-vnp)).
+- **Or a film made in code**, when the picture has to be built: scenes painted on a canvas in 2D or 3D (a camera, depth-sorted lines with film grain, WebGL shaders such as a ray-traced black hole), one voice clip per scene, every beat at the word that names it, and an automatic review of the finished file. Example: [`examples/null-cone-gravity`](examples/null-cone-gravity), a 2:51 film of a physics paper; how-to: [`docs/film.md`](docs/film.md).
 - **A plain black page**: warm white ink, one gold accent, thin lines, nothing glows. `"theme": "paper"` gives the light look of the two older examples above.
 - **The picture changes on the word that names the change.** Timings come from the voice itself, word by word.
 - **A term appears only once its thing is on screen.**
@@ -102,11 +103,13 @@ source ──ingest──▶ source.md ──Claude──▶ facts.md, script.tx
 
 ```
 src/kit/          the picture: sentence row, arcs, tower and lens, bars, diagrams, plots, grids, svg, the frame checker
-scripts/          papertalk.mjs (one entry point), ingest, voice (+ word aligner, local TTS), make (check and render), doctor, sound effects
+src/kit/3d/       the film engine: camera, 3D lines on a canvas, grain, WebGL shaders, cue timing, the stage
+scripts/          papertalk.mjs (one entry point), ingest, voice (+ word aligner, local TTS), make (check and render),
+                  film (films in code: cues, stills, render, voice track, mux, review), doctor, sound effects
 skills/explain/   the Claude Code skill: rules, steps, two stops
 .claude-plugin/   plugin manifest (settings, MCP server) and the marketplace entry
 mcp/server.mjs    the same steps as MCP tools
-docs/             storyboard and SVG reference, formats for papers, essays and posts
+docs/             storyboard and SVG reference, the film workflow, formats for papers, essays and posts
 examples/         finished scripts, storyboards and facts
 promo/            the launch video, also made in code
 videos/<name>/    your work in a clone (git-ignored); the plugin uses ~/papertalk

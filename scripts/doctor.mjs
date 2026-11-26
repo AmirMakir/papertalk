@@ -43,6 +43,9 @@ else ok("Voice", "your own WAV files");
 const pdf = spawnSync("pdftotext", ["-v"], { encoding: "utf8" });
 pdf.error ? meh("PDF files", "optional: install poppler (brew install poppler) to ingest local PDFs") : ok("PDF files", "pdftotext found");
 
+const ff = spawnSync("ffmpeg", ["-version"], { encoding: "utf8" });
+ff.error ? meh("ffmpeg", "optional: only films made in code need it (docs/film.md): brew install ffmpeg") : ok("ffmpeg", "found (films made in code)");
+
 const w = Math.max(...rows.map((r) => r[1].length));
 for (const [m, n, note] of rows) console.log(`${m} ${n.padEnd(w)}  ${note}`);
 const bad = rows.filter((r) => r[0] === "✗").length;

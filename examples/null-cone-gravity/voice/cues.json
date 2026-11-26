@@ -1,0 +1,16 @@
+{
+  "_about": "Voice clips s01.wav..s13.wav (Inworld Dennis via Speko, 24 kHz mono). dur = clip length in seconds. cues = key words -> start time in seconds within the clip, from a word-timestamp transcript (s01 not transcribed; it is the hook line).",
+  "s01": {"dur": 5.77, "cues": {"diamond of spacetime": 1.0, "proposes": 3.4, "quantum gravity": 4.3}},
+  "s02": {"dur": 15.21, "cues": {"ripples on top": 3.7, "blow up into infinities": 6.7, "no fixed stage": 10.2, "rulers and clocks": 11.8, "made of gravity": 12.8, "fluctuate too": 14.0}},
+  "s03": {"dur": 12.52, "cues": {"light cones": 0.9, "light leaving": 2.0, "light arriving": 3.4, "two cones meet": 5.1, "sphere": 6.2, "the corner": 6.7, "ray by ray": 9.7, "background first": 11.2}},
+  "s04": {"dur": 10.98, "cues": {"clock": 0.6, "bottom": 2.5, "corner": 3.1, "gravitational waves": 4.0, "run late": 5.8, "squeeze": 6.8, "bundle of rays": 7.2, "unevenly": 8.0, "same area": 10.0}},
+  "s05": {"dur": 12.30, "cues": {"exactly": 1.9, "without expanding": 2.7, "very little is left": 4.8, "two kinds of gravitational wave": 6.3, "each ray": 8.2, "few numbers at the corner": 9.0, "its area": 10.5, "where it sits": 11.2}},
+  "s06": {"dur": 12.02, "cues": {"textbook way": 1.0, "every pair of variables": 2.2, "bell curve": 3.5, "ripples are gravitons": 5.0, "ordinary quantum system": 7.6, "count states": 9.9, "entropy": 11.2}},
+  "s07": {"dur": 13.06, "cues": {"glue diamonds": 1.4, "bricks": 2.5, "every seam": 3.4, "add up every state": 4.4, "pass through it": 5.4, "tiny wavelength": 7.7, "probabilities": 9.2, "add up to one": 10.2, "never blow up": 11.9}},
+  "s08": {"dur": 14.16, "cues": {"pair of gravitons": 1.8, "appears": 2.9, "disappears again": 4.0, "every wavelength": 5.8, "expand first": 7.0, "climbs forever": 9.4, "sum first": 10.5, "finite number": 12.0, "closed form": 13.1}},
+  "s09": {"dur": 17.68, "cues": {"big claim": 0.3, "two-dimensional toy": 1.4, "can't feel waves": 3.4, "infinitely many states": 4.7, "same readings": 6.6, "four dimensions": 7.8, "slow the clock": 9.1, "limit on the clock": 10.6, "fits inside": 11.9, "argues": 13.4, "finitely many states": 16.1}},
+  "s10": {"dur": 19.21, "cues": {"black hole": 1.0, "sphere": 2.0, "outgoing light stops spreading": 2.6, "count its states": 4.5, "entropy appears": 6.2, "area over four": 7.4, "logarithmic correction": 10.5, "fixed mass": 12.0, "106 over 45": 13.0, "Ashoke Sen": 16.5, "different method": 17.6}},
+  "s11": {"dur": 8.54, "cues": {"low energies": 0.3, "Einstein's equations": 2.0, "first quantum correction": 3.7, "averaged ripples": 5.5, "bending the geometry": 7.1}},
+  "s12": {"dur": 9.74, "cues": {"proposal": 0.3, "not yet refereed": 2.1, "pure gravity": 4.0, "no matter": 4.9, "strong evidence": 7.7, "proof": 9.0}},
+  "s13": {"dur": 9.71, "cues": {"acknowledgements": 1.2, "calculations and proofs": 3.0, "GPT-6 Astra": 4.9, "many months": 6.6, "400 million tokens": 7.9}}
+}

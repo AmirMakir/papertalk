@@ -16,7 +16,12 @@ import type { Ctx, El } from "./els";
 //     "dots":   [ { "x": 0.5, "y": 14.13, "c": "pen", "in": "5:zero", "label": "14.13" },
 //                 { "x": 0.5, "y": 21.02, "on": 0 } ],        "on": lands when curve 0, drawn at "ease": "linear", gets there
 //     "notes":  [ { "x": 3.9, "y": 18, "text": "two lines\nof words", "c": "muted", "in": "5:zeta", "size": 30 } ],
-//     "title": "…", "note": "…" }
+//     "title": "…", "note": "…",
+//     "grid": { "x": 10, "y": 50 },                               faint lines every so many units
+//     "bands": [ { "a": 0, "b": 1, "c": "mark", "o": 0.14, "in": "19" } ] }      the space between curves 0 and 1, shaded
+//
+// A curve may also take "fill": 0.12 (the area under it, down to the x axis, filled as the pen moves), "area": 0.08
+// (a closed shape filled) and "tracer": true (a dot rides the pen; "stay" leaves it at the end).
 //
 // x, y, w, h place the plot area on the 1920×1080 page; xr and yr are the numbers at its edges.
 // Colours are roles (ink, pen, mark, red, muted, key, val, h0…h7). Every part takes its own `in`.
@@ -75,6 +80,8 @@ export const Plot: React.FC<{ el: El; ctx: Ctx }> = ({ el, ctx }) => {
   (el.notes ?? []).forEach((n: any, i: number) => say(`n${i}`, X(n.x), Y(n.y), n.text, { fontSize: n.size ?? 30, color: col(n.c ?? "muted"), fontWeight: n.weight ?? 600 }, vis(t, n.in ?? el.in, n.out), 0, n.anchor === "right" ? "-100%, -50%" : n.anchor === "center" ? "-50%, -50%" : "0, -50%"));
   const pxOf = (pts: number[][]) => pts.map((q) => [X(q[0]), Y(q[1])]);
 
+  const under: React.ReactNode[] = [];
+  const heads: React.ReactNode[] = [];
   const curves: React.ReactNode[] = (el.curves ?? []).map((c: any, i: number) => {
     const pts: number[][] = c.points ?? [];
     if (pts.length < 2) return null;
@@ -93,8 +100,40 @@ export const Plot: React.FC<{ el: El; ctx: Ctx }> = ({ el, ctx }) => {
       const rot = c.rot ? (Math.atan2(ay1 - ay0, ax1 - ax0) * 180) / Math.PI : 0;
       say(`cl${i}`, X(pts[k][0]) + (c.dx ?? 0), Y(pts[k][1]) + (c.dy ?? -30), c.label, { fontSize: c.lsize ?? 32, color: cc, fontWeight: 700 }, seg(t, (c.in ?? el.in) + dur * Math.min(at, 0.9), 0.4), rot);
     }
+    if ((c.fill || c.tracer) && raw > 0) {
+      // the part of the curve the pen has drawn so far
+      const px = pxOf(pts);
+      let total = 0;
+      const cum = [0];
+      for (let k = 1; k < px.length; k++) cum.push((total += Math.hypot(px[k][0] - px[k - 1][0], px[k][1] - px[k - 1][1])));
+      const dist = p * total;
+      const drawn: number[][] = [px[0]];
+      let k = 1;
+      while (k < px.length && cum[k] <= dist) drawn.push(px[k++]);
+      if (k < px.length) {
+        const u = (dist - cum[k - 1]) / (cum[k] - cum[k - 1] || 1);
+        drawn.push([px[k - 1][0] + (px[k][0] - px[k - 1][0]) * u, px[k - 1][1] + (px[k][1] - px[k - 1][1]) * u]);
+      }
+      const head = drawn[drawn.length - 1];
+      if (c.fill && drawn.length > 1) under.push(<path key={`f${i}`} d={`M ${drawn[0][0].toFixed(1)} ${Y(xAt).toFixed(1)} ` + drawn.map((q) => `L ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ") + ` L ${head[0].toFixed(1)} ${Y(xAt).toFixed(1)} Z`} fill={cc} opacity={c.fill} />);
+      if (c.tracer && (raw < 1 || c.tracer === "stay")) heads.push(<circle key={`h${i}`} cx={head[0]} cy={head[1]} r={(c.w ?? 5) * 1.9} fill={cc} />);
+    }
+    if (c.area) under.push(<path key={`a${i}`} d={d + " Z"} fill={cc} opacity={c.area * seg(t, (c.in ?? el.in) + dur * 0.7, 0.6)} />);
     return <path key={`c${i}`} d={d} pathLength={1} fill="none" stroke={cc} strokeWidth={c.w ?? 5} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={raw > 0 ? 1 : 0} />;
   });
+  (el.bands ?? []).forEach((b: any, i: number) => {
+    const [ca, cb] = [el.curves?.[b.a], el.curves?.[b.b]];
+    if (!ca || !cb) return;
+    const poly = [...pxOf(ca.points), ...pxOf(cb.points).reverse()];
+    under.push(<path key={`b${i}`} d={poly.map((q, k) => `${k ? "L" : "M"} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ") + " Z"} fill={col(b.c ?? "mark")} opacity={(b.o ?? 0.12) * seg(t, b.in ?? el.in, b.dur ?? 0.8)} />);
+  });
+  const grid: React.ReactNode[] = [];
+  if (el.grid) {
+    const gp = seg(t, el.grid.in ?? axIn, 0.8);
+    const eps = 1e-9;
+    if (el.grid.x) for (let v = Math.ceil(x0 / el.grid.x) * el.grid.x; v <= x1 + eps; v += el.grid.x) grid.push(<line key={`gx${v.toFixed(4)}`} x1={X(v)} y1={Y(y0)} x2={X(v)} y2={Y(y1)} stroke={th.faint} strokeWidth={1.5} opacity={0.55 * gp} />);
+    if (el.grid.y) for (let v = Math.ceil(y0 / el.grid.y) * el.grid.y; v <= y1 + eps; v += el.grid.y) grid.push(<line key={`gy${v.toFixed(4)}`} x1={X(x0)} y1={Y(v)} x2={X(x1)} y2={Y(v)} stroke={th.faint} strokeWidth={1.5} opacity={0.55 * gp} />);
+  }
 
   const lines: React.ReactNode[] = (el.lines ?? []).map((l: any, i: number) => {
     const p = eio(seg(t, l.in ?? el.in, l.dur ?? 0.7));
@@ -127,6 +166,8 @@ export const Plot: React.FC<{ el: El; ctx: Ctx }> = ({ el, ctx }) => {
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080, opacity: o, pointerEvents: "none" }}>
       <svg width={1920} height={1080} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
+        {grid}
+        {under}
         {ax ? (
           <g stroke={axC} strokeWidth={3} strokeLinecap="round">
             <line x1={X(x0)} y1={Y(xAt)} x2={X(x0) + (X(x1) - X(x0)) * axP} y2={Y(xAt)} />
@@ -141,6 +182,7 @@ export const Plot: React.FC<{ el: El; ctx: Ctx }> = ({ el, ctx }) => {
         ) : null}
         {lines}
         {curves}
+        {heads}
         {dots}
       </svg>
       {texts}

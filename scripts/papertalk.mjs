@@ -10,6 +10,7 @@
 //   voice <name> [--local NAME | --eleven | --chunks | take.wav …]
 //   setup [--voice local NAME | eleven | files]     sample [am_michael,af_heart]
 //   check <name>       render <name>       still <name> <seconds>
+//   film <name> <step> [args…]     a film made in code (docs/film.md): lines, tts, cues, keys, pick, render, voice, mux, review, make
 //
 // Installed as a plugin, the code sits in a versioned cache folder that changes on every
 // update, so the engine (this code plus its packages, about 1 GB) is installed once into the
@@ -92,6 +93,7 @@ const STEPS = {
   check: ["make.mjs", "@1", "check"],
   render: ["make.mjs", "@1", "render"],
   still: ["make.mjs", "@1", "still", "@2"],
+  film: ["film.mjs"],
 };
 const step = STEPS[cmd];
 if (!step) {

@@ -1,0 +1,54 @@
+Gravity from the null cone — script v1 (26 Nov 2026). Facts: facts.md. Voice: Inworld "Dennis" (through Speko). ~3 min.
+Every line rests on arXiv:2611.34924 (Chandrasekaran, Stanford). Picture = what is on screen while the line is spoken.
+
+1. HOOK
+   Picture: in the dark, a flash at one point: a cone of light opens upward. From above, a second cone closes down on it. They meet in a thin gold ring: the corner sphere (Fig. 7).
+   Voice: "This is a diamond of spacetime. A paper posted this week proposes building quantum gravity out of it."
+
+2. THE PROBLEM
+   Picture: a smooth sheet of spacetime with small ripples riding on it. Then the sheet itself starts to heave, and the ripples lose their footing.
+   Voice: "The usual way to quantize gravity fixes a spacetime and adds small ripples on top. At high energies those calculations blow up into infinities. And in a real quantum theory there is no fixed stage: even the rulers and clocks are made of gravity, and they fluctuate too."
+
+3. WHY LIGHT CONES
+   Picture: the diamond, built ray by ray: white light rays fan up from the bottom tip, rays fall in from the top tip, all meeting at the gold corner. Small caps snip off both tips.
+   Voice: "So the paper starts on light cones. Light leaving one moment, light arriving at a later one. The two cones meet along a sphere, the corner. On a light cone, gravity can be laid down ray by ray, without choosing a background first."
+
+4. A CLOCK MADE OF LIGHT
+   Picture: one ray runs from the bottom cap up to the corner; a number counts its length and stops. Then four neighbouring rays, drawn as a small square, meet a passing gravitational wave: the square squashes into a parallelogram and reaches the same area later. The second number is bigger (Fig. 9).
+   Voice: "Each ray is a clock: how far it travels from the bottom to the corner. Gravitational waves make this clock run late. They squeeze a bundle of rays unevenly, so it needs longer to reach the same area."
+
+5. WHAT IS LEFT
+   Picture: everything fades except two strands along each ray (the two polarizations) and the corner sphere with its area as a number.
+   Voice: "Solve Einstein's equations on the cones exactly, without expanding in Newton's constant, and very little is left: two kinds of gravitational wave along each ray, and a few numbers at the corner, its area and where it sits."
+
+6. QUANTIZE
+   Picture: each pair of variables becomes a bell curve. Small bumps run along the cone: gravitons (Figs. 15–16).
+   Voice: "Then quantize it the textbook way. Every pair of variables gets a bell-curve wavefunction, and its ripples are gravitons. What comes out is an ordinary quantum system, one where you can count states and compute an entropy."
+
+7. GLUE THE DIAMONDS
+   Picture: diamonds stack on top of each other and side by side like bricks. At each seam a fan of possible states opens and folds back into one (Figs. 18–19). A small gauge beside it never passes its limit.
+   Voice: "To get all of spacetime, glue diamonds together like bricks. At every seam, add up every state that could pass through it, including gravitons of any tiny wavelength. Probabilities always add up to one, so that sum can never blow up."
+
+8. THE CHECK: A PAIR OF GRAVITONS
+   Picture: on the cone, two gravitons appear near the bottom and vanish higher up, at shorter and shorter wavelengths (Fig. 20). A plot: a white staircase that keeps climbing, a gold curve that settles on one value.
+   Voice: "As a check, the paper follows a pair of gravitons that appears on the cone and disappears again, summed over every wavelength. Expand in Newton's constant first, and the sum climbs forever. Sum first, and it lands on a finite number, in closed form."
+
+9. A DIAMOND HOLDS FINITELY MANY STATES
+   Picture: left, a flat 2D diamond: one bump, with an arrow that winds 1, 2, 3… times; the states pile up without end. Right, the 4D diamond: the corner sphere tries to grow but stops at a dashed limit set by the clock; a counter of states stops at a finite number.
+   Voice: "Then the big claim. In a two-dimensional toy version, the clock can't feel waves, so infinitely many states hide behind the same readings. In four dimensions, waves slow the clock down, so a limit on the clock limits what fits inside. The paper argues that a diamond of a given size holds only finitely many states."
+
+10. BLACK HOLE ENTROPY
+   Picture: the corner sphere becomes the horizon of a black hole (our ray-traced black hole, gold disk). Then: "area / 4" and "106/45".
+   Voice: "Now put the corner on a black hole, on the sphere where outgoing light stops spreading. Count its states, and the famous entropy appears: area over four. The paper also gets the next, logarithmic correction, at fixed mass: 106 over 45. It says this matches what Ashoke Sen found by a completely different method."
+
+11. EINSTEIN COMES BACK
+   Picture: zoom out: the diamonds and cones blur into one smooth curved sheet; the graviton ripples average into its curve.
+   Voice: "And at low energies the theory gives back Einstein's equations, plus the first quantum correction: the averaged ripples of gravitons bending the geometry."
+
+12. HONEST LIMITS
+   Picture: the diamond alone, empty inside; some steps of the chain drawn solid, a few dashed.
+   Voice: "It's a proposal, posted this week and not yet refereed. It covers pure gravity with no matter, and some steps the author himself calls strong evidence rather than proof."
+
+13. END
+   Picture: the diamond turns slowly. Last card: "Venkatesa Chandrasekaran · Stanford · arXiv 2611.34924".
+   Voice: "One more line, from the acknowledgements: several of the calculations and proofs were developed with GPT-6 Astra, over many months, about 400 million tokens."

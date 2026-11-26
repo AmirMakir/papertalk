@@ -2,6 +2,7 @@ node_modules/
 out/
 assets/sfx/
 videos/*/
+examples/*/voice/*.wav
 !videos/README.md
 .env
 *.log

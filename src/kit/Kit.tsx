@@ -148,7 +148,8 @@ const NOCAM: CamKey[] = [];
 
 // ---- the opening card ----
 // { "t": "hero", "in": "1", "out": "2-0.3", "title": "Riemann Hypothesis", "lines": ["white line", "{mark:gold line}"], "lin": [cue, cue],
-//   "curve": { "points": [[x, y], …], "dots": [[x, y], …], "base": 0, "dur": 6, "note": "what the curve is" } }
+//   "curve": { "points": [[x, y], …], "c": "mark", "also": [{ "points": […], "c": "ink" }], "dots": [[x, y], …], "base": 0, "dur": 6, "note": "what the curve is" } }
+//   ("c" colours the curve; "also" draws more curves on the same scale, for a video that compares two)
 // The frame a muted feed shows first: a big serif title on black, a rule drawn under it and, when given,
 // one curve from the video's own mathematics writing itself across the bottom, with dots landing on it.
 const Hero: React.FC<{ el: El; t: number; th: Theme }> = ({ el, t, th }) => {
@@ -179,7 +180,10 @@ const Hero: React.FC<{ el: El; t: number; th: Theme }> = ({ el, t, th }) => {
             const lp = eio(seg(t, at - 0.2 + i * 0.15, 0.9));
             return <line key={`s${i}`} x1={X(l[0][0])} y1={Y(l[0][1])} x2={X(l[0][0]) + (X(l[1][0]) - X(l[0][0])) * lp} y2={Y(l[0][1]) + (Y(l[1][1]) - Y(l[0][1])) * lp} stroke={th.muted} strokeWidth={2.5} opacity={0.7} />;
           })}
-          <path d={px.map((q, i) => `${i ? "L" : "M"} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ")} pathLength={1} fill="none" stroke={th.ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={p > 0 ? 1 : 0} />
+          {(cv.also ?? []).map((c2: { points: number[][]; c?: string }, i: number) => (
+            <path key={`a${i}`} d={c2.points.map((q, j) => `${j ? "L" : "M"} ${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`).join(" ")} pathLength={1} fill="none" stroke={c2.c === "mark" ? th.mark : c2.c === "muted" ? th.muted : th.ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={p > 0 ? 1 : 0} />
+          ))}
+          <path d={px.map((q, i) => `${i ? "L" : "M"} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ")} pathLength={1} fill="none" stroke={cv.c === "mark" ? th.mark : th.ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={p > 0 ? 1 : 0} />
           {(cv.dots ?? []).map((q: number[], i: number) => {
             const c = [X(q[0]), Y(q[1])];
             const land = at + dur * reach(px, c);
@@ -383,7 +387,7 @@ export const Kit: React.FC<KitProps> = ({ sb, caps = [], audio, sfx = [], theme 
       {!check && audio ? <Html5Audio src={staticFile(audio)} /> : null}
       {!check ? sfx.map(([name, at, volume], i) => <Sfx key={`x${i}`} name={name} at={at} volume={volume} />) : null}
       {check ? <div style={{ position: "absolute", left: 0, top: 0, background: "#000", color: "#fff", fontFamily: F.mono, fontSize: 60, padding: "2px 16px" }}>{Math.round(t * 100) / 100}s</div> : null}
-      {check && sent0 && sent1 ? <Probe t={t} captions={captions} /> : null}
+      {check && sent0 && sent1 ? <Probe t={t} captions={captions && !nocap} /> : null}
     </AbsoluteFill>
   );
 };

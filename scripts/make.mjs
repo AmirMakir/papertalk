@@ -88,7 +88,7 @@ function walk(o, where, plain = false) {
     else if (WKEYS.has(k) && !plain) r[k] = widx(v, at);
     else if (k === "over") r[k] = Array.isArray(v) ? v.map((x) => widx(x, at)) : widx(v, at);
     else if (WARR.has(k) && Array.isArray(v)) r[k] = v.map((x) => widx(x, at));
-    else r[k] = walk(v, at, plain || k === "edges" || k === "nodes");
+    else r[k] = walk(v, at, plain || k === "edges" || k === "nodes" || k === "segs");
   }
   return r;
 }
@@ -161,6 +161,13 @@ for (const el of sb.els) {
     }
   }
   if (el.t === "hero" && el.curve) add("whoosh", el.curve.in ?? el.in + 0.3);
+  if (el.t === "icons") for (const l of el.links ?? []) add("whoosh", l.in ?? el.in);
+  if (el.t === "sheets") for (const it of el.items ?? []) for (const k of it.moves ?? []) add("whoosh", k.in);
+  if (el.t === "geo") {
+    for (const sg of el.segs ?? []) add("whoosh", sg.in ?? el.in);
+    for (const pt of Object.values(el.points ?? {})) { add("pop", pt.in ?? el.in); for (const mv of pt.path ?? []) add("whoosh", mv.in); }
+    for (const k of el.warp ?? []) add("whoosh", k.in);
+  }
   if (el.t === "matrix") for (const p of el.picks ?? []) add("tick", p.in);
   if (el.t === "svg") {
     for (const s of el.steps ?? []) add(s.how === "draw" || !s.how ? "whoosh" : "pop", s.in);

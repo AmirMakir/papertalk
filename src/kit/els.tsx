@@ -6,6 +6,9 @@ import { Svg } from "./svg";
 import { Clip, Terminal } from "./media";
 import { Matrix } from "./matrix";
 import { Plot } from "./plot";
+import { Icons } from "./icons";
+import { Sheets } from "./sheets";
+import { Geo } from "./geo";
 
 // The building blocks of a papertalk video. A storyboard lists elements; every time in it is
 // already resolved to seconds (scripts/make.mjs turns "9:key" into a number).
@@ -380,7 +383,7 @@ const Formula: C = ({ el, ctx }) => {
   const parts = el.parts ?? [{ tex: el.tex, in: el.in }];
   return (
     <Place el={el} ctx={ctx} def="top">
-      <div data-box="formula" style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: F.serif, fontWeight: 500, fontSize: sz(el.size, 66), lineHeight: 1.1, color: th.ink, whiteSpace: "nowrap" }}>
+      <div data-box="formula" style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: F.serif, fontWeight: 500, fontSize: sz(el.size, 66), lineHeight: 1.1, color: roleColor(th, el.c), whiteSpace: "nowrap" }}>
         {parts.map((pt: any, i: number) => {
           const p = seg(t, pt.in, 0.3);
           return (
@@ -900,7 +903,7 @@ const Missing: C = ({ el, ctx }) => (
 export const BACK: Record<string, C> = { mark: Mark, underline: Underline };
 export const SVG: Record<string, C> = { arcs: Arcs };
 const Nothing: C = () => null; // drawn by the Kit itself, above the picture
-const FRONT: Record<string, C> = { hero: Nothing, plot: Plot, matrix: Matrix, clip: Clip, terminal: Terminal, svg: Svg, tower: Tower, strike: Strike, tokens: Tokens, values: Values, label: Label, title: Title, chips: Chips, formula: Formula, stats: Stats, bars: Bars, table: Table, grid: Grid, stack: Stack, diagram: Diagram, cards: Cards, end: End, boxes: Boxes };
+const FRONT: Record<string, C> = { hero: Nothing, plot: Plot, matrix: Matrix, icons: Icons, sheets: Sheets, geo: Geo, clip: Clip, terminal: Terminal, svg: Svg, tower: Tower, strike: Strike, tokens: Tokens, values: Values, label: Label, title: Title, chips: Chips, formula: Formula, stats: Stats, bars: Bars, table: Table, grid: Grid, stack: Stack, diagram: Diagram, cards: Cards, end: End, boxes: Boxes };
 export const ROW_ONLY = new Set(["tower", "mark", "underline", "strike", "arcs", "tokens", "values", "dim", "swap", "replace"]);
 export const MODIFIERS = new Set(["dim", "swap", "replace"]);
 
